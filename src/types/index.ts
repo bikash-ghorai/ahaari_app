@@ -28,6 +28,7 @@ export type IVerifyUserReq = {
   otp: string | number;
   id_token?: string;
   device_token?: string;
+  referrer?: string | null;
 };
 
 export type IFirebaseLoginReq = {
@@ -80,6 +81,7 @@ export type IHomePageData = {
     price: number | string;
     image: string | null;
     type: 'Veg' | 'Non-Veg';
+    status: string;
   }>;
   coupons: Array<{
     title: string;
@@ -99,6 +101,17 @@ export type IHomePageData = {
   events: Array<HomeEventSlide>;
   topRated: null | any;
   bad_weather: boolean;
+  new_arrivals: Array<{
+    shop_id: string;
+    shop_name: string;
+    variant_id: string;
+    product_id: string;
+    name: string;
+    price: number | string;
+    image: string | null;
+    type: 'Veg' | 'Non-Veg';
+    status: string;
+  }>;
 };
 
 export type IRestaurant = {
@@ -237,7 +250,16 @@ export type ICartItemRes = {
     quantity: number;
     status: IVariantStatus;
   }>;
-  addons_products: [];
+  addons_products: Array<{
+    variant_id: string;
+    product_id: string;
+    shop_id: string;
+    type: null;
+    name: string;
+    image: null;
+    price: number;
+    status: IVariantStatus;
+  }>;
   payment_method: {
     cod: {
       available: true;

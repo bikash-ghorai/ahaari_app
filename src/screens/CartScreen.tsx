@@ -115,7 +115,8 @@ const CartScreen = () => {
   }, [isFocused]);
 
   const _handleEmptyCart = () => {
-    dispatch(emptyCartItem())
+    setIsShowLoader(false);
+    dispatch(emptyCartItem());
   };
   const fetchCartDetails = () => {
     setIsShowLoader(true);
@@ -545,17 +546,17 @@ const CartScreen = () => {
                         {item?.type === 'Veg' ? (
                           <View
                             style={{
-                              height: 20,
-                              width: 20,
+                              height: 16,
+                              width: 16,
                               justifyContent: 'center',
                               alignItems: 'center',
                               borderRadius: 4,
-                              borderWidth: 3,
+                              borderWidth: 2,
                               borderColor: colors.veg,
                             }}
                           >
                             <Circle
-                              size={10}
+                              size={8}
                               color={colors.veg}
                               fill={colors.veg}
                             />
@@ -563,17 +564,17 @@ const CartScreen = () => {
                         ) : item?.type === 'Non-Veg' ? (
                           <View
                             style={{
-                              height: 20,
-                              width: 20,
+                              height: 16,
+                              width: 16,
                               justifyContent: 'center',
                               alignItems: 'center',
                               borderRadius: 4,
-                              borderWidth: 3,
+                              borderWidth: 2,
                               borderColor: colors.nonVeg,
                             }}
                           >
                             <Triangle
-                              size={10}
+                              size={8}
                               color={colors.nonVeg}
                               fill={colors.nonVeg}
                             />
@@ -735,47 +736,107 @@ const CartScreen = () => {
               </View>
             ) : null}
 
-            {/* <View style={styles.recommendedSection}>
-          <Text style={styles.recommendedTitle}>Recommended for You</Text>
+            {originalCartValue?.addons_products && originalCartValue?.addons_products.length > 0 ?
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.recommendedList}
-          >
-            {recommendedItems.map(item => (
-              <View key={item.id} style={styles.recommendedCard}>
-                <Image
-                  source={{ uri: item.image }}
-                  style={styles.recommendedImage}
-                />
+              <View style={styles.recommendedSection}>
+                <Text style={styles.recommendedTitle}>Recommended for You</Text>
 
-                <View style={styles.recommendedMeta}>
-                  <Text style={styles.recommendedName} numberOfLines={1}>
-                    {item.name}
-                  </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.recommendedList}
+                >
+                  {originalCartValue?.addons_products.map((item, index) => (
+                    <View key={index} style={styles.recommendedCard}>
+                      <View>
+                        <Image
+                          source={item.image ? { uri: Constant.ImageURL + item.image } : ImagePath.noProductPlaceholder}
+                          style={styles.recommendedImage}
+                        />
+                        <View
+                          style={{
+                            position: 'absolute',
+                            top: 6,
+                            right: 6,
+                          }}
+                        >
+                          {item?.type === 'Veg' ? (
+                            <View
+                              style={{
+                                height: 15,
+                                width: 15,
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                                borderRadius: 4,
+                                borderWidth: 2,
+                                borderColor: colors.veg,
+                              }}
+                            >
+                              <Circle
+                                size={8}
+                                color={colors.veg}
+                                fill={colors.veg}
+                              />
+                            </View>
+                          ) : item?.type === 'Non-Veg' ? (
+                            <View
+                              style={{
+                                height: 15,
+                                width: 15,
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                                borderRadius: 4,
+                                borderWidth: 2,
+                                borderColor: colors.nonVeg,
+                              }}
+                            >
+                              <Triangle
+                                size={8}
+                                color={colors.nonVeg}
+                                fill={colors.nonVeg}
+                              />
+                            </View>
+                          ) : null}
+                        </View>
 
-                  <View style={styles.recommendedBottomRow}>
-                    <Text style={styles.recommendedPrice}>
-                      ${item.price.toFixed(2)}
-                    </Text>
+                      </View>
 
-                    <TouchableOpacity
-                      style={styles.recommendedAddButton}
-                      activeOpacity={0.88}
-                    >
-                      <Plus
-                        size={13}
-                        color={colors.primary}
-                        strokeWidth={2.9}
-                      />
-                    </TouchableOpacity>
-                  </View>
-                </View>
+                      <View style={styles.recommendedMeta}>
+                        <Text style={styles.recommendedName} numberOfLines={1}>
+                          {item?.name}
+                        </Text>
+
+                        <View style={styles.recommendedBottomRow}>
+                          <Text style={styles.recommendedPrice}>
+                            ₹{item?.price?.toFixed(2)}
+                          </Text>
+
+                          <TouchableOpacity
+                            style={styles.recommendedAddButton}
+                            activeOpacity={0.88}
+                            onPress={() => {
+                              addProduct({
+                                product_id: item?.product_id || '',
+                                variant_id: item?.variant_id,
+                                shop_id:
+                                  item?.shop_id || '',
+                                quantity: 1,
+                              });
+                            }}
+                          >
+                            <Plus
+                              size={13}
+                              color={colors.primary}
+                              strokeWidth={2.9}
+                            />
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    </View>
+                  ))}
+                </ScrollView>
               </View>
-            ))}
-          </ScrollView>
-        </View> */}
+              : null}
 
             <View style={styles.tipCard}>
               <View style={styles.tipHeader}>

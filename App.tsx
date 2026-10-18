@@ -32,7 +32,6 @@ import AddressesScreen from './src/screens/AddressesScreen';
 import AddAddressScreen from './src/screens/AddAddressScreen';
 import MyCircleScreen from './src/screens/MyCircleScreen';
 import LoginScreen from './src/screens/LoginScreen';
-import OtpAuthScreen from './src/screens/OtpAuthScreen';
 import RatingScreen from './src/screens/RatingScreen';
 import ReferEarnScreen from './src/screens/ReferEarnScreen';
 import PlanScreen from './src/screens/PlanScreen';
@@ -253,8 +252,7 @@ function App() {
               backgroundColor={colors.background}
             />
             <View style={styles.container}>
-              {currentRouteName !== 'Login' &&
-                currentRouteName !== 'OtpAuth' ? (
+              {currentRouteName !== 'Login' ? (
                 <AppBackground />
               ) : null}
 
@@ -286,11 +284,6 @@ function App() {
                       options={{ freezeOnBlur: true, animation: 'none' }}
                       name="Login"
                       component={LoginScreen}
-                    />
-                    <Stack.Screen
-                      options={{ freezeOnBlur: true, animation: 'none' }}
-                      name="OtpAuth"
-                      component={OtpAuthScreen}
                     />
                     <Stack.Screen
                       options={{ freezeOnBlur: true, animation: 'none' }}

@@ -61,6 +61,7 @@ import socketService from '../utils/socket-service';
 import DeviceInfo from 'react-native-device-info';
 import NetInfo from '@react-native-community/netinfo';
 import messaging from '@react-native-firebase/messaging';
+import LinearGradient from 'react-native-linear-gradient';
 
 type HomeScreenNavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<RootTabParamList, 'Home'>,
@@ -266,7 +267,7 @@ const HomeScreen = () => {
   };
 
   const handleEventAction = React.useCallback(
-    (eventItem: HomeEventSlide| any) => {
+    (eventItem: HomeEventSlide | any) => {
       const productId = eventItem?.item?.product_id || '';
       const variantId = eventItem?.item?.variant_id || '';
       const shopId = eventItem?.item?.shop_id || '';
@@ -316,7 +317,7 @@ const HomeScreen = () => {
           screen: 'Restaurants',
           params: { category_id: eventItem?.redirect_id || null },
         });
-      } else if (eventItem?.redirect_to  === 'url') {
+      } else if (eventItem?.redirect_to === 'url') {
         Linking.openURL(eventItem?.redirect_id)
       }
     },
@@ -588,7 +589,7 @@ const HomeScreen = () => {
                             {item?.name}
                           </Text>
                         </View>
-                        {getCartQtyCount({ product_id: item.product_id }) >
+                        {getCartQtyCount({ variant_id: item.variant_id }) >
                           0 ? (
                           <View style={styles.qtyPillSmall}>
                             <TouchableOpacity
@@ -650,7 +651,7 @@ const HomeScreen = () => {
                           </View>
                         ) : (
                           <TouchableOpacity
-                            style={styles.addButtonSmall}
+                            style={[styles.addButtonSmall, { opacity: item?.status !== 'Available' ? 0.7 : 1 }]}
                             activeOpacity={0.9}
                             onPress={() => {
                               addProduct({
@@ -660,7 +661,6 @@ const HomeScreen = () => {
                                 shop_name: item?.shop_name || '',
                                 quantity: 1,
                               }).then(res => {
-                                console.log('ress', res);
                                 if (res.type === 'different_shop_error') {
                                   showToaster(
                                     'Replaced cart items with the new product from a different restaurant.',
@@ -682,6 +682,7 @@ const HomeScreen = () => {
                                 });
                               });
                             }}
+                            disabled={item?.status !== 'Available'}
                           >
                             <Plus
                               size={12}
@@ -734,6 +735,172 @@ const HomeScreen = () => {
                       <Text style={styles.offerActionText}>Claim Now</Text>
                       <ArrowRight size={14} color={colors.primary} />
                     </TouchableOpacity>
+                  </View>
+                ))}
+              </ScrollView>
+            </>
+          ) : null}
+
+          {/* ── New Arrivals ─────────────────────────────────── */}
+          {homePageData?.new_arrivals && homePageData?.new_arrivals.length > 0 ? (
+            <>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>New Arrivals</Text>
+              </View>
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.horizontalScroll}
+                contentContainerStyle={styles.newArrivalScrollContent}
+              >
+                {homePageData?.new_arrivals.map((item, index) => (
+                  <View style={styles.newArrivalCard} key={index}>
+                    <View style={styles.newArrivalImageWrap}>
+                      <Image
+                        source={
+                          item?.image
+                            ? { uri: Constant.ImageURL + item.image }
+                            : ImagePath.noProductPlaceholder
+                        }
+                        style={styles.newArrivalImage}
+                      />
+                      {item?.type === "Veg" ? (
+                        <View style={styles.newArrivalDietBadge}>
+                          <View style={styles.vegIndicator}>
+                            <Circle size={7} color={colors.veg} fill={colors.veg} />
+                          </View>
+                        </View>
+                      ) : (
+                        <View style={styles.newArrivalDietBadge}>
+                          <View style={styles.vegIndicator}>
+                            <Circle size={7} color={colors.veg} fill={colors.veg} />
+                          </View>
+                        </View>
+                      )}
+                      <View style={styles.newBadgePill}>
+                        <Text style={styles.newBadgePillText}>NEW</Text>
+                      </View>
+                    </View>
+                    <View style={styles.newArrivalInfo}>
+                      <Text style={styles.newArrivalName} numberOfLines={1}>
+                        {item?.name}
+                      </Text>
+                      <Text style={styles.newArrivalShop} numberOfLines={1}>
+                        {item?.shop_name}
+                      </Text>
+                      <View style={styles.newArrivalFooter}>
+                        <Text style={styles.newArrivalPrice}>₹{item?.price}</Text>
+                        {/* <TouchableOpacity style={styles.newArrivalAddBtn} activeOpacity={0.85}>
+                          <Plus size={13} color={colors.background} strokeWidth={3} />
+                        </TouchableOpacity> */}
+                        {getCartQtyCount({ variant_id: item.variant_id }) >
+                          0 ? (
+                          <View style={styles.qtyPillSmall}>
+                            <TouchableOpacity
+                              style={styles.qtyButtonSmall}
+                              activeOpacity={0.85}
+                              onPress={() => {
+                                removeProduct({
+                                  product_id: item?.product_id,
+                                  variant_id: item?.variant_id,
+                                  shop_id: item?.shop_id || '',
+                                  quantity: 1,
+                                }).then(res => {
+                                  console.log('res', res);
+                                  if (
+                                    getCartQtyCount({
+                                      product_id: item.product_id,
+                                    }) <= 1
+                                  ) {
+                                    socketService.logAnalytics({
+                                      action: 'click',
+                                      name: 'Remove from Cart',
+                                      from: 'Home Screen',
+                                      params: item?.name,
+                                    });
+                                  }
+                                });
+                              }}
+                            >
+                              <Minus
+                                size={12}
+                                color={colors.primary}
+                                strokeWidth={2.6}
+                              />
+                            </TouchableOpacity>
+                            <Text style={styles.qtyTextSmall}>
+                              {getCartQtyCount({
+                                product_id: item.product_id,
+                              })}
+                            </Text>
+                            <TouchableOpacity
+                              style={styles.qtyButtonSmall}
+                              activeOpacity={0.85}
+                              onPress={() => {
+                                addProduct({
+                                  product_id: item.product_id,
+                                  variant_id: item?.variant_id,
+                                  shop_id: item?.shop_id || '',
+                                  shop_name: item?.shop_name || '',
+                                  quantity: 1,
+                                });
+                              }}
+                            >
+                              <Plus
+                                size={12}
+                                color={colors.primary}
+                                strokeWidth={2.6}
+                              />
+                            </TouchableOpacity>
+                          </View>
+                        ) : (
+                          <TouchableOpacity
+                            style={[styles.newArrivalAddBtn, { opacity: item?.status !== 'Available' ? 0.7 : 1 }]}
+                            activeOpacity={0.9}
+                            onPress={() => {
+                              addProduct({
+                                product_id: item.product_id,
+                                variant_id: item?.variant_id,
+                                shop_id: item?.shop_id || '',
+                                shop_name: item?.shop_name || '',
+                                quantity: 1,
+                              }).then(res => {
+                                console.log('ress', res);
+                                if (res.type === 'different_shop_error') {
+                                  showToaster(
+                                    'Replaced cart items with the new product from a different restaurant.',
+                                  );
+                                  addProduct({
+                                    product_id: item.product_id,
+                                    variant_id: item?.variant_id,
+                                    shop_id: item?.shop_id || '',
+                                    shop_name: item?.shop_name || '',
+                                    quantity: 1,
+                                    isRecreateCart: true,
+                                  });
+                                }
+                                socketService.logAnalytics({
+                                  action: 'click',
+                                  name: 'Add to Cart',
+                                  from: 'Home Screen',
+                                  params: item?.name,
+                                });
+                              });
+                            }}
+                            disabled={item?.status !== 'Available'}
+                          >
+                            <Plus
+                              size={12}
+                              color={colors.background}
+                              strokeWidth={3.5}
+                            /><Text style={styles.addButtonSmallText}>
+                              ADD
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    </View>
                   </View>
                 ))}
               </ScrollView>
@@ -1203,11 +1370,6 @@ const styles = StyleSheet.create({
     fontSize: typography.xl,
     fontWeight: 'bold',
   },
-  viewAllText: {
-    color: colors.primary,
-    fontSize: typography.body,
-    fontWeight: '500',
-  },
   horizontalScroll: {
     paddingLeft: 24,
   },
@@ -1350,6 +1512,8 @@ const styles = StyleSheet.create({
     height: 30,
     borderRadius: 11,
     backgroundColor: colors.primary,
+    flexDirection: 'row',
+    gap: 4,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1846,6 +2010,122 @@ const styles = StyleSheet.create({
   offerActionText: {
     color: colors.primary,
     fontSize: 14,
+    fontWeight: '700',
+  },
+
+  // ── New Arrivals (Horizontal Scroll) ─────────────────────────────────────────
+  newArrivalScrollContent: {
+    paddingRight: 48,
+    gap: 14,
+  },
+  newArrivalCard: {
+    width: 300,
+    backgroundColor: colors.glass,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    padding: 12,
+    overflow: 'hidden',
+    justifyContent: 'space-between',
+  },
+  newArrivalImageWrap: {
+    width: '100%',
+    aspectRatio: 1.5,
+    borderRadius: 14,
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceCardDark,
+    position: 'relative',
+  },
+  newArrivalImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+  },
+  newArrivalDietBadge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    borderRadius: 4,
+    padding: 2,
+  },
+  newBadgePill: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: colors.primary,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 5,
+  },
+  newBadgePillText: {
+    color: colors.black,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 0.6,
+  },
+  newArrivalInfo: {
+    marginTop: 10,
+    gap: 3,
+  },
+  newArrivalName: {
+    color: colors.textPrimary,
+    fontSize: typography.lg,
+    fontWeight: '600',
+    lineHeight: 23,
+  },
+  newArrivalShop: {
+    color: colors.textMuted,
+    fontSize: typography.sm,
+    marginTop: 2,
+  },
+  newArrivalFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  newArrivalPrice: {
+    color: colors.primary,
+    fontSize: typography.lg,
+    fontWeight: '800',
+  },
+  vegIndicator: {
+    height: 15,
+    width: 15,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 3.5,
+    borderWidth: 1.2,
+    borderColor: colors.veg,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+  },
+  nonVegIndicator: {
+    height: 15,
+    width: 15,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 3.5,
+    borderWidth: 1.2,
+    borderColor: colors.nonVeg,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+  },
+  newArrivalAddBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+    backgroundColor: colors.primary,
+    flexDirection: 'row',
+    gap: 4,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  addButtonSmallText: {
+    color: colors.background,
+    fontSize: typography.sm,
     fontWeight: '700',
   },
 });

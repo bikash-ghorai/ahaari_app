@@ -26,11 +26,14 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import auth from '@react-native-firebase/auth';
-
 import { colors, layout, typography } from '../constants/theme';
 import { useDispatch, useSelector } from '../redux/store';
-import { firebaseLogin, updateLocation } from '../redux/user/userAction';
+import {
+  login,
+  resendOtp,
+  updateLocation,
+  verifyOTP,
+} from '../redux/user/userAction';
 import { showToaster } from '../utils/toaster';
 import { reset } from '../utils/navigationRef';
 import messaging from '@react-native-firebase/messaging';
@@ -44,6 +47,7 @@ import {
 import socketService from '../utils/socket-service';
 
 const OTP_LENGTH = 6;
+const RESEND_TIMEOUT = 60;
 
 const FrostedLayer = ({ radius }: { radius: number }) => (
   <>
@@ -90,6 +94,8 @@ const LoginScreen = () => {
   const dispatch = useDispatch();
   const [phone, setPhone] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isOtpSent, setIsOtpSent] = useState(false);
+  const [countdown, setCountdown] = useState(0);
 
   const phoneDigits = useMemo(() => phone.replace(/\D/g, ''), [phone]);
 
@@ -97,9 +103,6 @@ const LoginScreen = () => {
   const { userCurrentCoords } = useSelector(state => state.user);
 
   const otpInputRef = useRef<TextInput>(null);
-
-  const [phoneAuthSnapshotState, setPhoneAuthSnapshotState] =
-    useState<any>(null);
   const [otp, setOtp] = useState('');
 
   const focusOtpInput = () => {
@@ -128,162 +131,121 @@ const LoginScreen = () => {
     fetchFcmToken();
   }, []);
 
+  useEffect(() => {
+    if (countdown <= 0) {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setCountdown(prev => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [countdown]);
+
   const handleGetOtp = async () => {
     if (phoneDigits.length !== 10) {
       showToaster('Please enter a valid 10-digit phone number.');
       return;
     }
-    const phoneNumber = `+91${phoneDigits}`;
     setIsLoading(true);
     try {
-      auth()
-        .verifyPhoneNumber(phoneNumber)
-        .on('state_changed', async phoneAuthSnapshot => {
-          console.log('phoneAuthSnapshot', phoneAuthSnapshot);
-          switch (phoneAuthSnapshot.state) {
-            case 'sent':
-              console.log('Code sent!');
-              showToaster('OTP sent successfully');
-              setOtp('');
-              setIsLoading(false);
-              setPhoneAuthSnapshotState(phoneAuthSnapshot);
-              break;
-            case 'verified':
-              console.log('User automatically authenticated!');
-              if (Keyboard.isVisible()) {
-                Keyboard.dismiss();
-              }
-              setOtp(phoneAuthSnapshot.code || '721156');
-              setIsLoading(true);
-              const credential = auth.PhoneAuthProvider.credential(
-                phoneAuthSnapshot.verificationId,
-                phoneAuthSnapshot.code || '',
-              );
-              const logindata = await auth().signInWithCredential(credential);
-              const idToken = await logindata.user.getIdToken();
-              handleFirebaseLogin(idToken);
-              break;
-            case 'error':
-              console.log('Verification error', phoneAuthSnapshot.error);
-              setIsLoading(false);
-              if (
-                phoneAuthSnapshot?.error?.code === 'auth/invalid-phone-number'
-              ) {
-                showToaster('Please enter a valid phone number.');
-                return;
-              }
-              if (phoneAuthSnapshot?.error?.code === 'auth/too-many-requests') {
-                showToaster('Too many requests. Please try again later.');
-                return;
-              }
-              showToaster(
-                phoneAuthSnapshot?.error?.message ||
-                  'Failed to send OTP. Please try again.',
-              );
-              break;
-          }
-        });
+      const res: any = await dispatch(login({ phone: phoneDigits })).unwrap();
+      showToaster(res?.message || 'OTP sent successfully');
+      setOtp('');
+      setIsOtpSent(true);
+      setCountdown(RESEND_TIMEOUT);
     } catch (error: any) {
       console.log('Error sending OTP:', error);
+    } finally {
       setIsLoading(false);
-      showToaster(error?.message || 'Failed to send OTP. Please try again.');
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (countdown > 0 || isLoading) {
+      return;
+    }
+    setIsLoading(true);
+    try {
+      await dispatch(resendOtp({ phone: phoneDigits })).unwrap();
+      setCountdown(RESEND_TIMEOUT);
+      setOtp('');
+      focusOtpInput();
+    } catch (error: any) {
+      console.log('Error resending OTP:', error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleVerify = async () => {
     console.log('Handling OTP verification...', {
       otp,
-      phoneAuthSnapshotState,
+      phoneDigits,
     });
     if (otp.length < OTP_LENGTH) {
       showToaster('Please enter the valid OTP.');
       return;
     }
-    if (!phoneAuthSnapshotState) {
-      showToaster('No OTP request found. Please request a new OTP.');
+    if (!isOtpSent) {
+      showToaster('Please request an OTP first.');
       return;
     }
     try {
       setIsLoading(true);
-      const credential = auth.PhoneAuthProvider.credential(
-        phoneAuthSnapshotState.verificationId,
-        otp,
-      );
-      const logindata = await auth().signInWithCredential(credential);
-      const idToken = await logindata.user.getIdToken();
-      handleFirebaseLogin(idToken);
+      const referrer = await getReferrer();
+      const res: any = await dispatch(
+        verifyOTP({
+          phone: phoneDigits,
+          otp,
+          device_token: fcmToken || '',
+          referrer: referrer || null,
+        }),
+      ).unwrap();
+
+      const data = res?.data;
+      if (data && data.token) {
+        setApiToken(data.token);
+        await setAuthTokenToAsyncStore(data.token);
+        await setUserDetailsToAsyncStore(data.user);
+        socketService.initializeSocket(data?.user?.user_id);
+
+        if (
+          userCurrentCoords &&
+          userCurrentCoords?.latitude &&
+          userCurrentCoords?.longitude
+        ) {
+          dispatch(updateLocation(userCurrentCoords))
+            .unwrap()
+            .finally(async () => {
+              setIsLoading(false);
+              socketService.logAnalytics({
+                action: 'page_view',
+                name: 'Home Screen',
+                from: 'Login Screen',
+              });
+              await removeReferrer();
+              reset('Tabs');
+            });
+        } else {
+          setIsLoading(false);
+          socketService.logAnalytics({
+            action: 'page_view',
+            name: 'Home Screen',
+            from: 'Login Screen',
+          });
+          await removeReferrer();
+          reset('Tabs');
+        }
+      } else {
+        setIsLoading(false);
+        showToaster(res?.message || 'Verification failed. Please try again.');
+      }
     } catch (error: any) {
       console.log('Error verifying OTP:', error);
       setIsLoading(false);
-      showToaster(error?.message || 'Incorrect OTP. Please try again.');
     }
-  };
-
-  const handleFirebaseLogin = async (idToken: string) => {
-    console.log('Handling Firebase login...', { idToken, fcmToken });
-    if (!idToken) {
-      showToaster('Failed to retrieve ID token. Please try again.');
-      setIsLoading(false);
-      return;
-    }
-    const referrer = await getReferrer();
-    dispatch(
-      firebaseLogin({
-        id_token: idToken,
-        device_token: fcmToken || '',
-        referrer: referrer || null,
-      }),
-    )
-      .unwrap()
-      .then(async ({ data }) => {
-        if (data) {
-          setApiToken(data.token);
-          await setAuthTokenToAsyncStore(data.token);
-          await setUserDetailsToAsyncStore(data.user);
-          socketService.initializeSocket(data?.user?.user_id);
-          try {
-          } catch (error) {
-            console.log('Failed to set user ID:', error);
-          }
-
-          if (
-            userCurrentCoords &&
-            userCurrentCoords?.latitude &&
-            userCurrentCoords?.longitude
-          ) {
-            dispatch(updateLocation(userCurrentCoords))
-              .unwrap()
-              .finally(async () => {
-                setIsLoading(false);
-                socketService.logAnalytics({
-                  action: 'page_view',
-                  name: 'Home Screen',
-                  from: 'Login Screen',
-                });
-                await removeReferrer();
-                reset('Tabs');
-              });
-          } else {
-            setIsLoading(false);
-            socketService.logAnalytics({
-              action: 'page_view',
-              name: 'Home Screen',
-              from: 'Login Screen',
-            });
-            await removeReferrer();
-            reset('Tabs');
-          }
-        } else {
-          setIsLoading(false);
-          showToaster('VerifyOTP failed. Please try again.');
-        }
-        // setIsLoading(false);
-      })
-      .catch(error => {
-        console.log('Error in verifyOTP dispatch:', error);
-        setIsLoading(false);
-        showToaster(error?.message || 'VerifyOTP error. Please try again.');
-      });
   };
 
   return (
@@ -387,7 +349,7 @@ const LoginScreen = () => {
                 <View
                   style={[
                     styles.inputShell,
-                    { opacity: phoneAuthSnapshotState ? 0.7 : 1 },
+                    { opacity: isOtpSent ? 0.7 : 1 },
                   ]}
                 >
                   <TouchableOpacity
@@ -414,11 +376,11 @@ const LoginScreen = () => {
                         Keyboard.dismiss();
                       }
                     }}
-                    editable={!(phoneAuthSnapshotState || isLoading)}
+                    editable={!(isOtpSent || isLoading)}
                     maxLength={10}
                   />
                 </View>
-                {phoneAuthSnapshotState ? (
+                {isOtpSent ? (
                   <>
                     <View>
                       <Pressable style={styles.otpRow} onPress={focusOtpInput}>
@@ -461,27 +423,43 @@ const LoginScreen = () => {
                       />
 
                       <View style={styles.metaRow}>
-                        <View />
                         <TouchableOpacity
                           activeOpacity={0.8}
+                          disabled={countdown > 0 || isLoading}
+                          onPress={handleResendOtp}
+                        >
+                          <Text
+                            style={[
+                              styles.resendText,
+                              (countdown > 0 || isLoading) &&
+                              styles.resendDisabled,
+                            ]}
+                          >
+                            <Text style={styles.metaText}>
+                              OTP not received?
+                            </Text>
+                            {countdown > 0
+                              ? ` Resend in ${countdown}s`
+                              : ' Resend OTP'}
+                          </Text>
+                        </TouchableOpacity>
+
+                        {/* <TouchableOpacity
+                          activeOpacity={0.8}
                           onPress={() => {
-                            setPhoneAuthSnapshotState(null);
+                            setIsOtpSent(false);
                             setOtp('');
+                            setCountdown(0);
                           }}
                         >
-                          <Text style={[styles.resendText]}>
-                            <Text
-                              style={styles.metaText}
-                              onPress={() => {
-                                setPhoneAuthSnapshotState(null);
-                              }}
-                            >
+                          <Text style={styles.resendText}>
+                            <Text style={styles.metaText}>
                               Wrong number?
                             </Text>
                             {'  '}
                             Change
                           </Text>
-                        </TouchableOpacity>
+                        </TouchableOpacity> */}
                       </View>
                     </View>
                     <TouchableOpacity
@@ -775,7 +753,7 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     marginBottom: 12,
     marginTop: 16,
   },

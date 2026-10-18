@@ -26,7 +26,6 @@ export const login = createAsyncThunk(
       const { data, message }: any = await axios.post('user/login', params);
       // showToaster(message);
       console.log('data', data);
-      // navigate('OtpAuth', { phone: data?.phone });
       return { data, message };
     } catch (error: any) {
       showToaster(error);

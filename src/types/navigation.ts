@@ -16,7 +16,6 @@ export type RootTabParamList = {
 export type RootStackParamList = {
   Login: undefined;
   Splash: undefined;
-  OtpAuth: { phone?: string, confirmation?: any } | undefined;
   Tabs: NavigatorScreenParams<RootTabParamList> | undefined;
   Search: { initialQuery?: string } | undefined;
   MyCircle: undefined;
@@ -24,18 +23,18 @@ export type RootStackParamList = {
   ReferEarn: undefined;
   RestaurantDetails: undefined | any;
   OrderConfirmed:
-    | {
-        orderId?: string;
-        etaMinutes?: number;
-        itemName?: string;
-        chefName?: string;
-      }
-    | undefined;
+  | {
+    orderId?: string;
+    etaMinutes?: number;
+    itemName?: string;
+    chefName?: string;
+  }
+  | undefined;
   OrderFailed:
-    | {
-        reason?: string;
-      }
-    | undefined;
+  | {
+    reason?: string;
+  }
+  | undefined;
   OrderDetails: { orderId?: string } | undefined;
   WalletHistory: undefined;
   Plan: undefined;
