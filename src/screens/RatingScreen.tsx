@@ -193,7 +193,7 @@ const RatingScreen = () => {
   // Ratings State
   const [foodRating, setFoodRating] = useState(0);
   const [deliveryRating, setDeliveryRating] = useState(0);
-  const [packagingFeedback, setPackagingFeedback] = useState<'good' | 'bad' | null>('good');
+  const [packagingFeedback, setPackagingFeedback] = useState<any>('');
   const [foodFeedback, setFoodFeedback] = useState('');
   const [deliveryFeedback, setDeliveryFeedback] = useState('');
 
@@ -779,66 +779,66 @@ const RatingScreen = () => {
           </View> */}
 
             {/* Quick Question: Packaging */}
-            {/* <View style={styles.quickQuestionBlock}>
-            <Text style={styles.quickQuestionLabel}>
-              How was the restaurant's packaging?
-            </Text>
-            <View style={styles.packagingChoiceRow}>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                style={[
-                  styles.packagingBtn,
-                  packagingFeedback === 'good' && styles.packagingBtnSelectedGood,
-                ]}
-                onPress={() => setPackagingFeedback('good')}
-              >
-                <ThumbsUp
-                  size={15}
-                  color={
-                    packagingFeedback === 'good'
-                      ? colors.successBright
-                      : colors.textMuted
-                  }
-                  strokeWidth={2.2}
-                />
-                <Text
+            <View style={styles.quickQuestionBlock}>
+              <Text style={styles.quickQuestionLabel}>
+                How was the restaurant's packaging?
+              </Text>
+              <View style={styles.packagingChoiceRow}>
+                <TouchableOpacity
+                  activeOpacity={0.85}
                   style={[
-                    styles.packagingBtnText,
-                    packagingFeedback === 'good' && styles.packagingBtnTextGood,
+                    styles.packagingBtn,
+                    packagingFeedback === 'good' && styles.packagingBtnSelectedGood,
                   ]}
+                  onPress={() => setPackagingFeedback('good')}
                 >
-                  Good & Spill-proof
-                </Text>
-              </TouchableOpacity>
+                  <ThumbsUp
+                    size={15}
+                    color={
+                      packagingFeedback === 'good'
+                        ? colors.successBright
+                        : colors.textMuted
+                    }
+                    strokeWidth={2.2}
+                  />
+                  <Text
+                    style={[
+                      styles.packagingBtnText,
+                      packagingFeedback === 'good' && styles.packagingBtnTextGood,
+                    ]}
+                  >
+                    Good & Spill-proof
+                  </Text>
+                </TouchableOpacity>
 
-              <TouchableOpacity
-                activeOpacity={0.85}
-                style={[
-                  styles.packagingBtn,
-                  packagingFeedback === 'bad' && styles.packagingBtnSelectedBad,
-                ]}
-                onPress={() => setPackagingFeedback('bad')}
-              >
-                <ThumbsDown
-                  size={15}
-                  color={
-                    packagingFeedback === 'bad'
-                      ? colors.accentCoral
-                      : colors.textMuted
-                  }
-                  strokeWidth={2.2}
-                />
-                <Text
+                <TouchableOpacity
+                  activeOpacity={0.85}
                   style={[
-                    styles.packagingBtnText,
-                    packagingFeedback === 'bad' && styles.packagingBtnTextBad,
+                    styles.packagingBtn,
+                    packagingFeedback === 'bad' && styles.packagingBtnSelectedBad,
                   ]}
+                  onPress={() => setPackagingFeedback('bad')}
                 >
-                  Not good
-                </Text>
-              </TouchableOpacity>
+                  <ThumbsDown
+                    size={15}
+                    color={
+                      packagingFeedback === 'bad'
+                        ? colors.accentCoral
+                        : colors.textMuted
+                    }
+                    strokeWidth={2.2}
+                  />
+                  <Text
+                    style={[
+                      styles.packagingBtnText,
+                      packagingFeedback === 'bad' && styles.packagingBtnTextBad,
+                    ]}
+                  >
+                    Not good
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
-          </View> */}
 
             {/* Written Feedback Input */}
             <View style={styles.inputWrap}>

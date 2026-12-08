@@ -216,6 +216,7 @@ export type ICategory = {
 export type IRestaurantDetails = {
   shop: IRestaurant;
   categories: Array<ICategory>;
+  signature_dishes: Array<IProduct>;
 };
 
 export type ICartItemReq = {

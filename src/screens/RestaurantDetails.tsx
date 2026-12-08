@@ -165,6 +165,8 @@ const RestaurantDetails = (props: any) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
+  const [signatureDishes, setSignatureDishes] = useState<Array<IProduct>>([])
+
   /** Replace the full product list and reset to page 1 */
   const resetProducts = useCallback((products: IProduct[]) => {
     setAllProducts(products);
@@ -232,6 +234,7 @@ const RestaurantDetails = (props: any) => {
           setSelectedCategory(data.categories[0]);
           // Store full list and show first page
           resetProducts(data.categories[0].products || []);
+          setSignatureDishes(data?.signature_dishes || [])
         }
       })
       .catch((error: any) => {
@@ -493,98 +496,203 @@ const RestaurantDetails = (props: any) => {
           </View>
 
           <View style={styles.menuSection}>
-            {/* <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Signature Dishes</Text>
-            <View style={styles.sectionDivider} />
-          </View>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.signatureList}
-          >
-            {signatureDishes.map(item => (
-              <TouchableOpacity
-                key={item.id}
-                style={styles.menuCardLarge}
-                activeOpacity={0.92}
-                onPress={() =>
-                  openPreview({
-                    id: item.id,
-                    title: item.title,
-                    description: item.description,
-                    price: item.price,
-                    image: item.image,
-                    metaLabel: item.calories,
-                    metaCaption: 'Calories',
-                  })
-                }
-              >
-                <View style={styles.menuCardLargeContent}>
-                  <View style={styles.menuCardBody}>
-                    <Text style={styles.itemTitle}>{item.title}</Text>
-                    <Text style={styles.itemDescription}>
-                      {item.description}
-                    </Text>
-                    <View style={styles.itemBottomRow}>
-                      <View>
-                        <Text style={styles.itemPrice}>{item.price}</Text>
-                        <Text style={styles.itemTag}>{item.calories}</Text>
-                      </View>
-                      {getQty(item.id) === 0 ? (
-                        <TouchableOpacity
-                          style={styles.addButtonLarge}
-                          activeOpacity={0.9}
-                          onPress={() => updateQty(item.id, 1)}
-                        >
-                          <Plus
-                            size={12}
-                            color={colors.primary}
-                            strokeWidth={2.6}
-                          />
-                        </TouchableOpacity>
-                      ) : (
-                        <View style={styles.qtyPill}>
-                          <TouchableOpacity
-                            style={styles.qtyButton}
-                            activeOpacity={0.85}
-                            onPress={() => updateQty(item.id, -1)}
-                          >
-                            <Minus
-                              size={14}
-                              color={colors.primary}
-                              strokeWidth={2.6}
-                            />
-                          </TouchableOpacity>
-                          <Text style={styles.qtyText}>{getQty(item.id)}</Text>
-                          <TouchableOpacity
-                            style={styles.qtyButton}
-                            activeOpacity={0.85}
-                            onPress={() => updateQty(item.id, 1)}
-                          >
-                            <Plus
-                              size={14}
-                              color={colors.primary}
-                              strokeWidth={2.6}
-                            />
-                          </TouchableOpacity>
-                        </View>
-                      )}
-                    </View>
-                  </View>
-
-                  <View style={styles.menuImageOrbWrap}>
-                    <View style={styles.menuImageOrbGlow} />
-                    <FastImage
-                      source={{ uri: item.image }}
-                      style={styles.menuImageOrb}
-                    />
-                  </View>
+            {signatureDishes && signatureDishes.length > 0 ? (
+              <>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>Signature Dishes</Text>
+                  <View style={styles.sectionDivider} />
                 </View>
-              </TouchableOpacity>
-            ))}
-          </ScrollView> */}
 
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.signatureList}
+                >
+                  {signatureDishes.map((item, index) => {
+                    const isOneItemAvailable = item.variants.some(
+                      (variant: IVariant) => variant.status === 'Available',
+                    );
+                    const cartQty = getCartQtyCount({
+                      product_id: item.product_id,
+                    });
+                    const hasMultipleVariants = item.variants.length > 1;
+
+                    return (
+                      <TouchableOpacity
+                        key={item.product_id || index}
+                        style={styles.menuCardLarge}
+                        activeOpacity={0.92}
+                        onPress={() => openPreview(item)}
+                      >
+                        <View style={styles.menuImageOrbWrap}>
+                          <FastImage
+                            source={
+                              item?.image
+                                ? { uri: Constant.ImageURL + item.image }
+                                : ImagePath.noProductPlaceholder
+                            }
+                            style={styles.menuImageOrb}
+                            resizeMode={FastImage.resizeMode.cover}
+                          />
+                        </View>
+
+                        <View style={styles.menuCardLargeContent}>
+                          <View style={styles.signatureTextBlock}>
+                            <Text style={styles.itemTitle} numberOfLines={1}>
+                              {item?.name}
+                            </Text>
+                            <Text
+                              style={styles.itemDescription}
+                              numberOfLines={2}
+                            >
+                              {item.description}
+                            </Text>
+                          </View>
+
+                          <View style={styles.itemBottomRow}>
+                            <View>
+                              <Text style={styles.itemPrice}>
+                                ₹{item?.variants[0]?.price}
+                              </Text>
+                              <View style={styles.signatureSubMeta}>
+                                {item?.type === 'Veg' ? (
+                                  <View style={styles.vegBadgeSmall}>
+                                    <Circle
+                                      size={6}
+                                      color={colors.veg}
+                                      fill={colors.veg}
+                                    />
+                                  </View>
+                                ) : item?.type === 'Non-Veg' ? (
+                                  <View style={styles.nonVegBadgeSmall}>
+                                    <Triangle
+                                      size={6}
+                                      color={colors.nonVeg}
+                                      fill={colors.nonVeg}
+                                    />
+                                  </View>
+                                ) : null}
+                                <Text style={styles.itemTag}>
+                                  {hasMultipleVariants
+                                    ? 'CUSTOMISABLE'
+                                    : item?.type || 'SIGNATURE'}
+                                </Text>
+                              </View>
+                            </View>
+
+                            {!isOneItemAvailable ? (
+                              <View style={styles.outOfStockBadge}>
+                                <Text style={styles.outOfStockBadgeText}>
+                                  Out of stock
+                                </Text>
+                              </View>
+                            ) : cartQty > 0 ? (
+                              <View style={styles.qtyPill}>
+                                <TouchableOpacity
+                                  style={styles.qtyButton}
+                                  activeOpacity={0.85}
+                                  onPress={() => {
+                                    if (item.variants.length === 1) {
+                                      removeProduct({
+                                        product_id: item.product_id,
+                                        variant_id:
+                                          item.variants[0].variant_id,
+                                        shop_id:
+                                          shopDetails?.shop?.shop_id || '',
+                                        quantity: 1,
+                                      }).then(() => {
+                                        if (
+                                          getCartQtyCount({
+                                            product_id: item.product_id,
+                                          }) <= 1
+                                        ) {
+                                          socketService.logAnalytics({
+                                            action: 'click',
+                                            name: 'Remove from Cart',
+                                            from: 'RestaurantDetails Screen',
+                                            params: `${item?.name} [${item.variants[0]?.name}]`,
+                                          });
+                                        }
+                                      });
+                                    } else {
+                                      openPreview(item);
+                                    }
+                                  }}
+                                >
+                                  <Minus
+                                    size={14}
+                                    color={colors.primary}
+                                    strokeWidth={2.6}
+                                  />
+                                </TouchableOpacity>
+                                <Text style={styles.qtyText}>{cartQty}</Text>
+                                <TouchableOpacity
+                                  style={styles.qtyButton}
+                                  activeOpacity={0.85}
+                                  onPress={() => {
+                                    if (item.variants.length === 1) {
+                                      handleAddToCart({
+                                        product_id: item.product_id,
+                                        variant_id:
+                                          item.variants[0].variant_id,
+                                        shop_id:
+                                          shopDetails?.shop?.shop_id || '',
+                                        shop_name:
+                                          shopDetails?.shop?.name || '',
+                                        quantity: 1,
+                                      });
+                                    } else {
+                                      openPreview(item);
+                                    }
+                                  }}
+                                >
+                                  <Plus
+                                    size={14}
+                                    color={colors.primary}
+                                    strokeWidth={2.6}
+                                  />
+                                </TouchableOpacity>
+                              </View>
+                            ) : (
+                              <TouchableOpacity
+                                style={styles.addButtonLarge}
+                                activeOpacity={0.9}
+                                onPress={() => {
+                                  if (item.variants.length === 1) {
+                                    handleAddToCart({
+                                      product_id: item.product_id,
+                                      variant_id: item.variants[0].variant_id,
+                                      shop_id: shopDetails?.shop?.shop_id || '',
+                                      shop_name: shopDetails?.shop?.name || '',
+                                      quantity: 1,
+                                    });
+                                    socketService.logAnalytics({
+                                      action: 'click',
+                                      name: 'Add to Cart',
+                                      from: 'RestaurantDetails Screen',
+                                      params: `${item?.name} [${item.variants[0].name}]`,
+                                    });
+                                  } else {
+                                    openPreview(item);
+                                  }
+                                }}
+                              >
+                                <Plus
+                                  size={18}
+                                  color={colors.primary}
+                                  strokeWidth={2.4}
+                                />
+                              </TouchableOpacity>
+                            )}
+                          </View>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </>
+            ) : null}
             <View style={styles.sectionHeaderAlt}>
               <Text style={styles.sectionTitle}>Sommelier Selection</Text>
               <View style={styles.sectionDividerAlt} />
@@ -935,14 +1043,61 @@ const RestaurantDetails = (props: any) => {
                   keyboardShouldPersistTaps="handled"
                 >
                   <View style={styles.sheetImageWrap}>
-                    <FastImage
-                      source={
-                        selectedItem?.image
-                          ? { uri: Constant?.ImageURL + selectedItem.image }
-                          : ImagePath.noProductPlaceholder
-                      }
-                      style={styles.sheetImage}
-                    />
+                    <View>
+                      <FastImage
+                        source={
+                          selectedItem?.image
+                            ? { uri: Constant?.ImageURL + selectedItem.image }
+                            : ImagePath.noProductPlaceholder
+                        }
+                        style={styles.sheetImage}
+                      />
+                      <View
+                        style={{
+                          position: 'absolute',
+                          top: 6,
+                          left: 6,
+                        }}
+                      >
+                        {selectedItem?.type === 'Veg' ? (
+                          <View
+                            style={{
+                              height: 20,
+                              width: 20,
+                              justifyContent: 'center',
+                              alignItems: 'center',
+                              borderRadius: 4,
+                              borderWidth: 2,
+                              borderColor: colors.veg,
+                            }}
+                          >
+                            <Circle
+                              size={10}
+                              color={colors.veg}
+                              fill={colors.veg}
+                            />
+                          </View>
+                        ) : selectedItem?.type === 'Non-Veg' ? (
+                          <View
+                            style={{
+                              height: 20,
+                              width: 20,
+                              justifyContent: 'center',
+                              alignItems: 'center',
+                              borderRadius: 4,
+                              borderWidth: 2,
+                              borderColor: colors.nonVeg,
+                            }}
+                          >
+                            <Triangle
+                              size={10}
+                              color={colors.nonVeg}
+                              fill={colors.nonVeg}
+                            />
+                          </View>
+                        ) : null}
+                      </View>
+                    </View>
                     <LinearGradient
                       colors={[
                         'rgba(12, 14, 18, 0.1)',
@@ -1475,70 +1630,94 @@ const styles = StyleSheet.create({
   },
   signatureList: {
     paddingHorizontal: layout.screenPadding,
-    paddingRight: layout.screenPadding,
+    paddingTop: 22,
+    paddingBottom: 6,
+    paddingRight: layout.screenPadding + 10,
     flexDirection: 'row',
-    gap: 16,
+    gap: 22,
   },
   menuCardLarge: {
-    width: 320,
-    height: 180,
-    borderRadius: 24,
+    width: 300,
+    minHeight: 168,
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: 'rgba(255, 255, 255, 0.08)',
     backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    overflow: 'hidden',
+    overflow: 'visible',
   },
   menuCardLargeContent: {
     flex: 1,
-    marginHorizontal: layout.screenPadding,
-    marginVertical: 25,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 18,
     justifyContent: 'space-between',
   },
-  menuCardBody: {
-    width: 228,
-    height: 130,
+  signatureTextBlock: {
+    paddingRight: 72,
+  },
+  vegBadgeSmall: {
+    height: 14,
+    width: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 3,
+    borderWidth: 1.5,
+    borderColor: colors.veg,
+  },
+  nonVegBadgeSmall: {
+    height: 14,
+    width: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 3,
+    borderWidth: 1.5,
+    borderColor: colors.nonVeg,
+  },
+  signatureSubMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 3,
   },
   itemTitle: {
     color: colors.textPrimary,
     fontSize: typography.lg,
     fontWeight: '700',
-    lineHeight: 28,
+    lineHeight: 24,
   },
   itemDescription: {
-    marginTop: 4,
+    marginTop: 6,
     color: colors.textMuted,
     fontSize: typography.sm,
     fontWeight: '400',
-    lineHeight: 19.5,
+    lineHeight: 19,
   },
   itemBottomRow: {
-    marginTop: 4,
-    height: 55,
+    marginTop: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
   },
   itemPrice: {
     color: colors.primary,
-    fontSize: typography.lg,
-    fontWeight: '700',
-    lineHeight: 28,
+    fontSize: typography.xl,
+    fontWeight: '800',
+    lineHeight: 24,
   },
   itemTag: {
     color: colors.textMuted,
-    fontSize: typography.caption,
+    fontSize: 10,
     fontWeight: '700',
-    lineHeight: 15,
-    letterSpacing: 1,
+    lineHeight: 14,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   addButtonLarge: {
-    width: 36,
-    height: 36,
-    borderRadius: 99,
-    backgroundColor: 'rgba(255, 173, 58, 0.1)',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 173, 58, 0.14)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1546,16 +1725,16 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255, 176, 0, 0.3)',
-    backgroundColor: 'rgba(255, 176, 0, 0.12)',
+    borderColor: 'rgba(255, 176, 0, 0.35)',
+    backgroundColor: 'rgba(255, 176, 0, 0.14)',
     paddingHorizontal: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   qtyButton: {
-    width: 26,
-    height: 26,
+    width: 24,
+    height: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1565,24 +1744,26 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   menuImageOrbWrap: {
-    width: 80,
-    height: 80,
-    position: 'relative',
-    marginTop: -15,
-  },
-  menuImageOrbGlow: {
+    width: 86,
+    height: 86,
+    borderRadius: 43,
     position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.01)',
+    top: -15,
+    right: -10,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: '#161920',
+    shadowColor: '#000',
+    shadowOpacity: 0.45,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 10,
+    zIndex: 2,
+    overflow: 'hidden',
   },
   menuImageOrb: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: '100%',
+    height: '100%',
   },
   sommelierList: {
     paddingHorizontal: layout.screenPadding,
